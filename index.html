@@ -3047,6 +3047,17 @@ function commuteText(u, d) {
   if (m == null) return null;
   return `${originShort()}から片道 約${m}分`;
 }
+// 学部の詳細の「通学」の行: この学部のキャンパスまでの片道。90分をこえるときは下宿も考える距離だと添える
+// （11/27 先生の了承。近畿大の医・看護＝泉ケ丘のように、本部とキャンパスが離れている学部で特に大事）
+function _commuteRowHtml(u, d) {
+  const m = commuteMinOf(u, d);
+  if (m == null) return null;
+  const hm = m >= 105 ? `（約${Math.round(m / 30) / 2}時間）` : '';
+  const len = m >= 105 ? '約' + (Math.round(m / 30) / 2) + '時間' : '90分以上';
+  const warn = m > 150 ? `<div class="method-note">⚠️ 片道${len}かかります。毎日通うのは難しいので、下宿（一人暮らし）になる距離です。</div>`
+    : m > 90 ? `<div class="method-note">⚠️ 片道${len}かかります。毎日の通学はかなり大変なので、下宿も考える距離です。</div>` : '';
+  return `${escapeHtml(originShort())}から片道 約${m}分${hm}${warn}`;
+}
 function commuteTag(u, d) {
   const m = commuteMinOf(u, d);
   const far = state.diag.origin ? (m == null || m > 120) : !u.commute_possible;
@@ -5283,6 +5294,7 @@ function deptOnlyBody(dept, uni) {
       _row('偏差値', band ? band + hSrc + hDate + (dept.hensachi_note ? `<div class="method-note">${_esc(dept.hensachi_note)}</div>` : '') : null),
       _row('倍率（一般）', bai),
       _row('キャンパス', dept.campus ? _esc(dept.campus) : null),
+      _row('通学', _commuteRowHtml(uni, dept)),
       _row('実技', _jitsugiText(dept)),
       _row('中の学科・専攻', _gakkaNames(dept).length ? _gakkaNames(dept).map(_esc).join('／') : null),
       _row('学べる分野', _joinArr(itags)),
